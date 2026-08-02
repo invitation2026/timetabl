@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="hi-en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bro's Master Timetable | Dynamic</title>
+    <style>
+        /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+               ROOT & RESET
+               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --border: #334155;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+            --heading: #38bdf8;
+            --workout: #10b981;
+            --tabla: #f59e0b;
+            --dopamine: #ef4444;
+            --sleep: #8b5cf6;
+            --natural: #22c55e;
+            --study: #3b82f6;
+            --highlight-bg: #1e3a5f;
+            --highlight-border: #38bdf8;
+            --radius: 12px;
+            --shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+            --transition: 0.25s ease;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            padding: 18px 16px 40px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+               HEADER
+               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+        .app-header {
+            text-align: center;
+            margin-bottom: 8px;
+            position: relative;
+        }
+        .app-header h1 {
+            font-size: 1.8rem;
+            color: var(--heading);
+            letter-spacing: -0.3px;
+        }
+        .app-header .sub {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-top: 2px;
+        }
+        .live-clock {
+            display: inline-block;
+            background: var(--card);
+            border: 1px solid var(--border);
+            padding: 4px 18px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--heading);
+            margin-top: 4px;
+            letter-spacing: 0.3px;
+        }
+
+        /* ─── STATS BUTTON (subtle, side) ─── */
+        .stats-btn {
+            position: fixed;
+            right: 18px;
+            bottom: 80px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow);
+            z-index: 50;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+            text-decoration: none;
+        }
+        .stats-btn:hover {
+            border-color: var(--heading);
+            color: var(--heading);
+            transform: scale(1.05);
+        }
+        .stats-btn .badge-dot {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--dopamine);
+            border: 2px solid var(--bg);
+            font-size: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 700;
+        }
+
+        /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+               DAY TABS
+               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+        .day-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+            margin: 20px 0 22px;
+        }
+        .day-tab {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            user-select: none;
+        }
+        .day-tab:hover {
+            border-color: var(--heading);
+            color: var(--text);
+        }
+        .day-tab.active {
+            background: var(--heading);
+            border-color: var(--heading);
+            color: #0f172a;
+            box-shadow: 0 0 12px #38bdf860;
+        }
+        .day-tab.today {
+            border-color: var(--natural);
+        }
+        .day-tab.today.active {
+            background: var(--natural);
+            border-color: var(--natural);
+            color: #0f172a;
+            box-shadow: 0 0 12px #22c55e60;
+        }
+
+        /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+               DAY CARD
+               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+        .day-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px 14px 18px;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+            transition: var(--transition);
+        }
+        .day-card .day-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+        .day-card .day-head .day-name {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--heading);
+        }
+        .day-card .day-head .day-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .day-card .day-head .day-badges .badge {
+            display: inline-block;
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            border: 1px solid transparent;
+        }
+        .badge-workout {
+            background: #10b98120;
+            color: var(--workout);
+            border-color: #10b98140;
+        }
+        .badge-tabla {
+            background: #f59e0b20;
+            color: var(--tabla);
+            border-color: #f59e0b40;
+        }
+        .badge-dopamine {
+            background: #ef444420;
+            color: var(--dopamine);
+            border-color: #ef444440;
+        }
+        .badge-sleep {
+            background: #8b5cf620;
+            color: var(--sleep);
+            border-color: #8b5cf640;
+        }
+        .badge-study {
+            background: #3b82f620;
+            color: var(--study);
+            border-color: #3b82f640;
+        }
+        .badge-natural {
+            background: #22c55e20;
+            color: var(--natural);
+            border-color: #22c55e40;
+        }
+
+        /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+               TIMELINE
+               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+        .timeline {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .timeline-item {
+            display: grid;
+            grid-template-columns: 110px 1fr 1.2fr;
+            gap: 10px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: transparent;
+            transition: var(--transition);
+            border-left: 3px solid transparent;
+            align-items: center;
+            cursor: default;
+        }
+        .timeline-item .time-range {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+        .timeline-item .activity {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text);
+        }
+        .timeline-item .activity .act-badge {
+            display: inline-block;
+            font-size: 0.65rem;
+            font-weight: 600;
+            padding: 0 8px;
+            border-radius: 4px;
+            margin-right: 4px;
+            vertical-align: middle;
+            background: var(--border);
+            color: var(--text-muted);
+        }
+        .timeline-item .desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+        .timeline-item .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-left: 6px;
+            vertical-align: middle;
+            flex-shrink: 0;
+        }
+        .status-pending {
+            background: #94a3b8;
+        }
+        .status-done {
+            background: var(--natural);
+        }
+        .status-skipped {
+            background: var(--dopamine);
+        }
+        .status-distracted {
+            background: #f59e0b;
+        }
+        .status-in-progress {
+            background: var(--heading);
+            animation: pulse-dot 1.2s ease-in-out infinite;
+        }
+        @keyframes pulse-dot {
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.4;
+                transform: scale(0.7);
+            }
+        }
+
+        .timeline-item.current {
+            background: var(--highlight-bg);
+            border-left-color: var(--highlight-border);
+            box-shadow: 0 0 12px #38bdf830;
+        }
+        .timeline-item.current .time-range {
+            color: var(--heading);
+        }
+        .timeline-item.current .activity {
+            color: #f8fafc;
+        }
+        .timeline-item.next {
+            background: #1e293b;
+            border-left-color: var(--natural);
+            box-shadow: 0 0 8px #22c55e20;
+        }
+        .timeline-item.next .time-range {
+            color: var(--natural);
+        }
+        .timeline-item.next .activity {
+            color: #f8fafc;
+        }
+        .status-tag {
+            display: inline-block;
+            font-size: 0.6rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            padding: 1px 10px;
+            border-radius: 20px;
+            margin-left: 6px;
+            vertical-align: middle;
+            background: var(--highlight-border);
+            color: #0f172a;
+        }
+        .status-tag.next-tag {
+            background: var(--natural);
+            color: #0f172a;
+        }
+        .timeline-item.done {
+            opacity: 0.55;
+        }
+        .timeline-item.done .time-range {
+            color: var(--text-muted);
+        }
+
+        /* ─── TASK STATUS BTN (small, inline) ─── */
+        .task-status-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.7rem;
+            cursor: pointer;
+            padding: 2px 8px;
+            border-radius: 4px;
+            transition: var(--transition);
+            font-weight: 500;
+            letter-spacing: 0.2px;
+            margin-left: 4px;
+            border: 1px solid transparent;
+        }
+        .task-status-btn:hover {
+            color: var(--text);
+            border-color: var(--border);
+        }
+        .task-status-btn.status-done-btn {
+            color: var(--natural);
+        }
+        .task-status-btn.status-skip-btn {
+            color: var(--dopamine);
+        }
+        .task-status-btn.status-distract-btn {
+            color: var(--tabla);
+        }
+
+        /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+               META BOXES
+               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+        .meta-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-top: 16px;
+        }
+        .meta-box {
+            background: #0f172a80;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 14px;
+        }
+        .meta-box h4 {
+            color: var(--heading);
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+            letter-spacing: 0.3px;
+        }
+        .meta-box ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .meta-box ul li {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            padding: 2px 0;
+            padding-left: 16px;
+            position: relative;
+        }
+        .meta-box ul li::before {
+            content: "▸";
+            position: absolute;
+            left: 0;
+            color: var(--heading);
+            font-size: 0.7rem;
+        }
+
+        /* ─── PRAYER ─── */
+        .prayer-note {
+            background: #1e293b;
+            border-left: 3px solid var(--natural);
+            padding: 10px 14px;
+            margin-top: 14px;
+            font-size: 0.85rem;
+            font-style: italic;
+            color: #cbd5e1;
+            border-radius: 0 6px 6px 0;
+        }
+
+        /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+               OVERLAY / DASHBOARD (Black & White)
+               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+        .dashboard-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 999;
+            background: #0b0b0b;
+            color: #e8e8e8;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            overflow-y: auto;
+            padding: 20px 24px 40px;
+            display: none;
+            /* hidden by default */
+            opacity: 0;
+            transition: opacity 0.35s ease;
+        }
+        .dashboard-overlay.open {
+            display: block;
+            opacity: 1;
+        }
+
+        .dash-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #2a2a2a;
+            padding-bottom: 16px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .dash-header h2 {
+            font-size: 1.6rem;
+            font-weight: 300;
+            letter-spacing: -0.5px;
+            color: #fff;
+        }
+        .dash-header h2 span {
+            color: #888;
+            font-weight: 200;
+        }
+        .dash-close {
+            background: transparent;
+            border: 1px solid #333;
+            color: #888;
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: 400;
+            letter-spacing: 0.3px;
+        }
+        .dash-close:hover {
+            border-color: #fff;
+            color: #fff;
+        }
+
+        /* stats grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 14px;
+            margin-bottom: 28px;
+        }
+        .stat-card {
+            background: #141414;
+            border: 1px solid #222;
+            border-radius: 10px;
+            padding: 14px 16px;
+            text-align: center;
+            transition: 0.2s;
+        }
+        .stat-card .stat-number {
+            font-size: 2rem;
+            font-weight: 300;
+            color: #fff;
+            letter-spacing: -0.5px;
+            line-height: 1.2;
+        }
+        .stat-card .stat-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #777;
+            margin-top: 4px;
+        }
+        .stat-card.accent .stat-number {
+            color: #aaa;
+        }
+        .stat-card.good .stat-number {
+            color: #8bc34a;
+        }
+        .stat-card.warn .stat-number {
+            color: #ffb74d;
+        }
+        .stat-card.danger .stat-number {
+            color: #ef5350;
+        }
+        .stat-card.info .stat-number {
+            color: #64b5f6;
+        }
+
+        /* progress bar */
+        .progress-section {
+            background: #111;
+            border: 1px solid #222;
+            border-radius: 10px;
+            padding: 18px 20px;
+            margin-bottom: 24px;
+        }
+        .progress-section .p-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: #999;
+            margin-bottom: 4px;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #222;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-bar .fill {
+            height: 100%;
+            border-radius: 4px;
+            background: #888;
+            transition: width 0.6s ease;
+        }
+        .progress-bar .fill.good {
+            background: #8bc34a;
+        }
+        .progress-bar .fill.warn {
+            background: #ffb74d;
+        }
+        .progress-bar .fill.danger {
+            background: #ef5350;
+        }
+
+        /* task list in dashboard */
+        .dash-task-list {
+            margin-top: 20px;
+        }
+        .dash-task-list h3 {
+            font-size: 0.9rem;
+            font-weight: 400;
+            color: #888;
+            letter-spacing: 0.3px;
+            border-bottom: 1px solid #1a1a1a;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+        }
+        .dash-task-item {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            gap: 10px;
+            align-items: center;
+            padding: 8px 12px;
+            border-bottom: 1px solid #181818;
+            font-size: 0.85rem;
+            transition: 0.15s;
+            border-radius: 4px;
+        }
+        .dash-task-item:hover {
+            background: #161616;
+        }
+        .dash-task-item .dash-task-name {
+            color: #ddd;
+            font-weight: 400;
+        }
+        .dash-task-item .dash-task-status {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-weight: 500;
+            background: #1a1a1a;
+            color: #777;
+        }
+        .dash-task-item .dash-task-status.s-done {
+            color: #8bc34a;
+            background: #1e2a1e;
+        }
+        .dash-task-item .dash-task-status.s-skipped {
+            color: #ef5350;
+            background: #2a1e1e;
+        }
+        .dash-task-item .dash-task-status.s-distracted {
+            color: #ffb74d;
+            background: #2a261e;
+        }
+        .dash-task-item .dash-task-status.s-pending {
+            color: #888;
+            background: #1a1a1a;
+        }
+        .dash-task-item .dash-task-status.s-in-progress {
+            color: #64b5f6;
+            background: #1a2633;
+        }
+        .dash-task-item .dash-task-time {
+            color: #555;
+            font-size: 0.7rem;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        /* empty state */
+        .empty-dash {
+            text-align: center;
+            padding: 40px 10px;
+            color: #555;
+        }
+        .empty-dash .big-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            opacity: 0.3;
+        }
+
+        /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+               FOOTER
+               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+        .footer {
+            text-align: center;
+            margin-top: 24px;
+            padding: 16px 0 0;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            letter-spacing: 0.3px;
+        }
+
+        /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+               RESPONSIVE
+               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+        @media (max-width: 700px) {
+            .timeline-item {
+                grid-template-columns: 1fr;
+                gap: 2px;
+                padding: 10px 12px;
+                border-left-width: 4px;
+            }
+            .timeline-item .time-range {
+                font-size: 0.75rem;
+                font-weight: 700;
+                color: var(--text-muted);
+            }
+            .timeline-item .activity {
+                font-size: 0.85rem;
+                font-weight: 600;
+            }
+            .timeline-item .desc {
+                font-size: 0.75rem;
+            }
+            .day-card .day-head .day-name {
+                font-size: 1.1rem;
+            }
+            .meta-grid {
+                grid-template-columns: 1fr;
+            }
+            .day-tabs {
+                gap: 4px;
+            }
+            .day-tab {
+                font-size: 0.65rem;
+                padding: 4px 12px;
+            }
+            .app-header h1 {
+                font-size: 1.3rem;
+            }
+            .live-clock {
+                font-size: 0.75rem;
+                padding: 2px 14px;
+            }
+            .stats-btn {
+                right: 12px;
+                bottom: 70px;
+                width: 38px;
+                height: 38px;
+                font-size: 1rem;
+            }
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+            .dash-task-item {
+                grid-template-columns: 1fr auto;
+                gap: 6px;
+            }
+            .dash-task-item .dash-task-time {
+                grid-column: 1 / -1;
+                text-align: left;
+                color: #444;
+                font-size: 0.65rem;
+            }
+            .dash-header h2 {
+                font-size: 1.2rem;
+            }
+        }
+        @media (max-width: 420px) {
+            .timeline-item {
+                padding: 8px 10px;
+            }
+            .day-card {
+                padding: 12px 10px;
+            }
+            .day-card .day-head .day-badges .badge {
+                font-size: 0.6rem;
+                padding: 1px 8px;
+            }
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+            .stat-card .stat-number {
+                font-size: 1.4rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="app">
+
+        <!-- HEADER -->
+        <div class="app-header">
+            <h1>🎯 Bro's Master Timetable</h1>
+            <div class="sub">📅 School Ends: 2:00 PM &nbsp;·&nbsp; 🏋️ 1hr Daily Workout &nbsp;·&nbsp; 🛌 9:00/9:15 PM Sleep</div>
+            <div class="live-clock" id="liveClock">⏱️ --:-- --</div>
+        </div>
+
+        <!-- DAY TABS -->
+        <div class="day-tabs" id="dayTabs"></div>
+
+        <!-- DAY CARD -->
+        <div class="day-card" id="dayCard">
+            <div id="dayContent"></div>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="footer">🔐 100% Private · Built for Focus · #DopamineFirst</div>
+    </div>
+
+    <!-- ─── STATS BUTTON (subtle, side) ─── -->
+    <button class="stats-btn" id="statsToggleBtn" title="Task Stats Dashboard">
+        📊
+        <span class="badge-dot" id="pendingDot">0</span>
+    </button>
+
+    <!-- ─── DASHBOARD OVERLAY (Black & White) ─── -->
+    <div class="dashboard-overlay" id="dashboardOverlay">
+        <div class="dash-header">
+            <h2>📋 Task <span>Dashboard</span></h2>
+            <button class="dash-close" id="dashCloseBtn">✕ Close</button>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card info">
+                <div class="stat-number" id="statTotal">0</div>
+                <div class="stat-label">Total Tasks</div>
+            </div>
+            <div class="stat-card good">
+                <div class="stat-number" id="statDone">0</div>
+                <div class="stat-label">✅ Done</div>
+            </div>
+            <div class="stat-card warn">
+                <div class="stat-number" id="statInProgress">0</div>
+                <div class="stat-label">⏳ In Progress</div>
+            </div>
+            <div class="stat-card danger">
+                <div class="stat-number" id="statSkipped">0</div>
+                <div class="stat-label">⏭️ Skipped</div>
+            </div>
+            <div class="stat-card accent">
+                <div class="stat-number" id="statDistracted">0</div>
+                <div class="stat-label">😵 Distracted</div>
+            </div>
+            <div class="stat-card good">
+                <div class="stat-number" id="statCompletion">0%</div>
+                <div class="stat-label">Completion Rate</div>
+            </div>
+            <div class="stat-card info">
+                <div class="stat-number" id="statFocusAvg">0</div>
+                <div class="stat-label">Avg Focus (1-10)</div>
+            </div>
+            <div class="stat-card warn">
+                <div class="stat-number" id="statPending">0</div>
+                <div class="stat-label">⏸️ Pending</div>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="progress-section">
+            <div class="p-label">
+                <span>📈 Productivity Score</span>
+                <span id="prodScoreLabel">0%</span>
+            </div>
+            <div class="progress-bar">
+                <div class="fill" id="prodProgressBar" style="width:0%;"></div>
+            </div>
+        </div>
+
+        <!-- Task List -->
+        <div class="dash-task-list">
+            <h3>📌 All Tasks · Status Overview</h3>
+            <div id="dashTaskListContainer">
+                <div class="empty-dash">
+                    <div class="big-icon">📭</div>
+                    <p>No tasks tracked yet. Start marking tasks as done / skipped / distracted.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ═══════════════════════════════════════════════════════════════
+        //  DATA — each item now has start & end times
+        // ═══════════════════════════════════════════════════════════════
+
+        const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+
+        const DAY_LABELS = {
+            monday: 'Monday',
+            tuesday: 'Tuesday',
+            wednesday: 'Wednesday',
+            thursday: 'Thursday',
+            friday: 'Friday',
+            saturday: 'Saturday',
+            sunday: 'Sunday'
+        };
+
+        function to12h(hhmm) {
+            if (!hhmm) return '';
+            const [h, m] = hhmm.split(':').map(Number);
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            const h12 = h % 12 || 12;
+            return `${h12}:${String(m).padStart(2,'0')} ${ampm}`;
+        }
+
+        function toMinutes(hhmm) {
+            if (!hhmm) return -1;
+            const [h, m] = hhmm.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        // ─── TIMETABLE DATA ────────────────────────────────────────────
+
+        const timetable = {
+
+            monday: {
+                badges: ['Foundation Reset', 'No Class Tabla'],
+                items: [
+                    { start: '05:30', end: '05:40', activity: '🚰 Wake + 500ml Water + 5-min Sunlight',
+                        desc: 'Cortisol reset, mental fog clear. No phone.' },
+                    { start: '05:40', end: '05:50', activity: '🧘 5-min Breathwork + Intention',
+                        desc: '1 line: "Aaj ka 1 win: ______"' },
+                    { start: '05:50', end: '06:50', activity: '📚 STUDY BLOCK 1',
+                        desc: 'Hardest Subject / New Concept. Close book → recall aloud.', badge: 'study' },
+                    { start: '06:50', end: '07:15', activity: '🚿 Fresh + Protein Breakfast + Bag Check',
+                        desc: 'Eggs/Paneer/Dal. Phone silent.' },
+                    { start: '07:15', end: '07:45', activity: '🚌 Commute / Light NCERT Review',
+                        desc: 'Passive reinforcement. Observe if low energy.' },
+                    { start: '08:30', end: '14:00', activity: '🏫 SCHOOL', desc: 'Low-profile attendance. Take notes/photos if needed.' },
+                    { start: '14:00', end: '14:45', activity: '👩‍🏫 Sister Tuition (Navya)',
+                        desc: 'Focused handover. Notes ready.' },
+                    { start: '14:45', end: '15:15', activity: '🍽️ Lunch + 15-min Eyes-Closed Reset',
+                        desc: 'No phone. Brain recharge.' },
+                    { start: '15:15', end: '16:15', activity: '🏋️ 1HR WORKOUT',
+                        desc: 'Calisthenics / Weights / Cardio. Hydrate post. Physical reset.', badge: 'workout' },
+                    { start: '16:15', end: '17:15', activity: '📚 STUDY BLOCK 2',
+                        desc: 'PYQs / Active Recall. 1 topic focus. Solve, don\'t read.', badge: 'study' },
+                    { start: '17:15', end: '17:45', activity: '🥁 Tabla Home Practice',
+                        desc: '30 min. Theka + laya. No pressure.', badge: 'tabla' },
+                    { start: '17:45', end: '18:00', activity: '💼 Flipkart Check',
+                        desc: '15 min. Quick audit + screenshot ref.' },
+                    { start: '18:00', end: '18:45', activity: '📖 STUDY BLOCK 3',
+                        desc: 'Revision / Weak Topics. Feynman technique.', badge: 'study' },
+                    { start: '18:45', end: '19:15', activity: '🍽️ Dinner + Family Time',
+                        desc: 'No screens. Light conversation.' },
+                    { start: '19:15', end: '19:45', activity: '🎥 Self-Improvement Video',
+                        desc: '1 video = 1 takeaway. Note it.' },
+                    { start: '19:45', end: '20:15', activity: '📋 Wind-Down + Plan Tomorrow',
+                        desc: 'Low load. Write: "Kal ka 1 win: ___"' },
+                    { start: '20:15', end: '20:20', activity: '🧘 Pre-Dopamine Reset',
+                        desc: '5 deep breaths. Transition buffer.' },
+                    { start: '20:20', end: '20:50', activity: '🎮 Dopamine Window',
+                        desc: 'Reels/Game. ⏱️ 30 min STRICT. Auto-shutdown.', badge: 'dopamine' },
+                    { start: '21:00', end: '21:00', activity: '💤 LIGHTS OUT',
+                        desc: 'Phone outside room. Sleep non-negotiable.', badge: 'sleep' },
+                ],
+                hacks: ['Fog Fix: 5-3-1 Rule before study (5 breaths, 3-min stretch, 1 glass water)',
+                    'Retention: Close book → speak aloud. Use flashcards.',
+                    'Dopamine: Natural first. Reels ONLY after work.'
+                ],
+                flex: ['School late? Shorten Block 2 by 15 min, merge Flipkart tomorrow.',
+                    'Low energy? 10-min "open book + 1 page". Flow builds itself.',
+                    'Papa work? "20-min abhi, baaki kal subah" boundary script.'
+                ]
+            },
+
+            tuesday: {
+                badges: ['Tabla 5:15-7:00', 'Compressed Eve'],
+                items: [
+                    { start: '05:30', end: '05:50', activity: '🚰🧘 Morning Protocol',
+                        desc: 'Water, sun, breath, intention. No phone.' },
+                    { start: '05:50', end: '06:50', activity: '📚 STUDY BLOCK 1',
+                        desc: 'Peak retention. NCERT + Exemplar.', badge: 'study' },
+                    { start: '06:50', end: '07:45', activity: '🚿🍽️🚌 Fresh/Breakfast/Commute',
+                        desc: 'Protein fuel. Bag ready. Passive review.' },
+                    { start: '08:30', end: '14:00', activity: '🏫 SCHOOL', desc: 'Low-profile. Attendance reset.' },
+                    { start: '14:00', end: '14:45', activity: '👩‍🏫 Sister Tuition', desc: 'Focused handover.' },
+                    { start: '14:45', end: '15:15', activity: '🍽️ Lunch + 15-min Reset', desc: 'Eyes closed. No screen.' },
+                    { start: '15:15', end: '16:15', activity: '📚 STUDY BLOCK 2',
+                        desc: 'PYQs. Solve 10 Qs min. Active recall.', badge: 'study' },
+                    { start: '16:15', end: '17:15', activity: '🏋️ 1HR WORKOUT',
+                        desc: 'Energy burn. Hydrate post. Mental clear.', badge: 'workout' },
+                    { start: '17:15', end: '19:00', activity: '🥁 Tabla Class',
+                        desc: '5:15-7:00 PM. Be present. No phone.', badge: 'tabla' },
+                    { start: '19:00', end: '19:30', activity: '🍽️ Dinner + Family', desc: 'No screens. Light talk.' },
+                    { start: '19:30', end: '20:00', activity: '🎥 Self-Improvement',
+                        desc: '1 video + 1 note. If time short, skip.' },
+                    { start: '20:00', end: '20:15', activity: '📋 Wind-Down', desc: 'Plan tomorrow. Doubt list.' },
+                    { start: '20:15', end: '20:20', activity: '🧘 Reset Breath', desc: '3 deep breaths.' },
+                    { start: '20:20', end: '20:50', activity: '🎮 Dopamine Window', desc: '30 min MAX. Timer ON.',
+                        badge: 'dopamine' },
+                    { start: '21:00', end: '21:00', activity: '💤 LIGHTS OUT', desc: 'Recovery > extra hour.',
+                        badge: 'sleep' },
+                ],
+                hacks: ['Post-Tabla Dip: 5-min walk + hydration before dinner.',
+                    'Evening Tight: Prioritize Dinner > Sleep > Dopamine > Self-Imp.',
+                    'Fog: 5-3-1 Rule before Block 2.'
+                ],
+                flex: ['Tabla late? Compress dinner to 20 min. Keep sleep.',
+                    'School late? Shorten Block 2 to 30 min. Merge Flipkart tomorrow.',
+                    'Tired? 10-min read only. Flow builds.'
+                ]
+            },
+
+            wednesday: {
+                badges: ['Tabla 7:15-9:00', '9:15 PM Sleep'],
+                items: [
+                    { start: '05:30', end: '05:50', activity: '🚰🧘 Morning Protocol', desc: 'Water, sun, breath. No phone.' },
+                    { start: '05:50', end: '06:50', activity: '📚 STUDY BLOCK 1', desc: 'Hardest concept. Active recall.',
+                        badge: 'study' },
+                    { start: '06:50', end: '07:45', activity: '🚿🍽️🚌 Fresh/Breakfast/Commute',
+                        desc: 'Protein, bag, passive review.' },
+                    { start: '08:30', end: '14:00', activity: '🏫 SCHOOL', desc: 'Low-profile. Notes/photos.' },
+                    { start: '14:00', end: '14:45', activity: '👩‍🏫 Sister Tuition', desc: 'Focused handover.' },
+                    { start: '14:45', end: '15:15', activity: '🍽️ Lunch + 15-min Reset',
+                        desc: 'Eyes closed. Brain recharge.' },
+                    { start: '15:15', end: '16:15', activity: '📚 STUDY BLOCK 2',
+                        desc: '75-min PYQ sprint. 1-2 topics max.', badge: 'study' },
+                    { start: '16:15', end: '17:15', activity: '🏋️ 1HR WORKOUT',
+                        desc: 'Physical reset. Hydrate. Mental clear.', badge: 'workout' },
+                    { start: '17:15', end: '19:15', activity: '🔄 Buffer / Light Self-Imp / Walk',
+                        desc: 'No heavy load. Pre-Tabla calm.' },
+                    { start: '19:15', end: '19:15', activity: '🎒 Tabla Prep + Commute',
+                        desc: 'Bag, sticks, water ready.' },
+                    { start: '19:15', end: '21:00', activity: '🥁 Tabla Class',
+                        desc: '7:15-9:00 PM. Present. No phone.', badge: 'tabla' },
+                    { start: '21:00', end: '21:10', activity: '🚶 Commute Back + Decompress',
+                        desc: 'Walk, breathe. No scroll.' },
+                    { start: '21:10', end: '21:15', activity: '🍽️ Quick Snack + Fresh',
+                        desc: 'Pre-prepared. Phone outside room.' },
+                    { start: '21:15', end: '21:15', activity: '💤 LIGHTS OUT',
+                        desc: 'Sleep non-negotiable. Exception day.', badge: 'sleep' },
+                ],
+                hacks: ['Late Drain: 2-min breaths + hydrate post-Tabla.',
+                    'No Dopamine: Accept. Tomorrow reward.',
+                    'Fog: 5-3-1 before Block 2.'
+                ],
+                flex: ['School late? Shorten Block 2 to 45 min. Merge Flipkart.',
+                    'Tabla late? Skip snack. Direct sleep.',
+                    'Too tired? Direct fresh + sleep. No guilt.'
+                ]
+            },
+
+            thursday: {
+                badges: ['Tabla 5:15-7:00', 'Balanced Eve'],
+                items: [
+                    { start: '05:30', end: '05:50', activity: '🚰🧘 Morning Protocol',
+                        desc: 'Water, sun, breath. Intention.' },
+                    { start: '05:50', end: '06:50', activity: '📚 STUDY BLOCK 1',
+                        desc: 'Peak retention. NCERT + Exemplar.', badge: 'study' },
+                    { start: '06:50', end: '07:45', activity: '🚿🍽️🚌 Fresh/Breakfast/Commute',
+                        desc: 'Protein, bag, passive review.' },
+                    { start: '08:30', end: '14:00', activity: '🏫 SCHOOL', desc: 'Low-profile. Attendance maintained.' },
+                    { start: '14:00', end: '14:45', activity: '👩‍🏫 Sister Tuition', desc: 'Focused handover.' },
+                    { start: '14:45', end: '15:15', activity: '🍽️ Lunch + 15-min Reset',
+                        desc: 'Eyes closed. Brain recharge.' },
+                    { start: '15:15', end: '16:15', activity: '📚 STUDY BLOCK 2', desc: 'PYQs / Active Recall. 1 topic.',
+                        badge: 'study' },
+                    { start: '16:15', end: '17:15', activity: '🏋️ 1HR WORKOUT',
+                        desc: 'Physical reset. Hydrate. Clear mind.', badge: 'workout' },
+                    { start: '17:15', end: '18:15', activity: '🥁 Tabla Class',
+                        desc: '5:15-7:00 PM. Present. No phone.', badge: 'tabla' },
+                    { start: '18:15', end: '18:45', activity: '🍽️ Dinner + Family', desc: 'No screens. Light talk.' },
+                    { start: '18:45', end: '19:15', activity: '🎥 Self-Improvement', desc: '1 video + 1 note.' },
+                    { start: '19:15', end: '19:45', activity: '📋 Wind-Down + Plan Tomorrow',
+                        desc: 'Low load. Write intention.' },
+                    { start: '19:45', end: '19:50', activity: '🧘 Reset Breath', desc: '3 deep breaths.' },
+                    { start: '19:50', end: '20:20', activity: '🎮 Dopamine Window', desc: '30 min MAX. Timer ON.',
+                        badge: 'dopamine' },
+                    { start: '21:00', end: '21:00', activity: '💤 LIGHTS OUT', desc: 'Recovery > extra hour.',
+                        badge: 'sleep' },
+                ],
+                hacks: ['Post-Tabla Dip: 5-min walk + hydration.',
+                    'Evening Overwhelm: Dinner > Dopamine > Self-Imp.',
+                    'Fog: 5-3-1 before Block 2.'
+                ],
+                flex: ['Tabla late? Compress dinner. Keep sleep.',
+                    'School late? Shorten Block 2 to 30 min.',
+                    'Low energy? 10-min read. Flow builds.'
+                ]
+            },
+
+            friday: {
+                badges: ['Tabla 7:00-9:00', '9:15 PM Sleep'],
+                items: [
+                    { start: '05:30', end: '05:50', activity: '🚰🧘 Morning Protocol',
+                        desc: 'Water, sun, breath. Intention.' },
+                    { start: '05:50', end: '06:50', activity: '📚 STUDY BLOCK 1', desc: 'Hardest subject. Active recall.',
+                        badge: 'study' },
+                    { start: '06:50', end: '07:45', activity: '🚿🍽️🚌 Fresh/Breakfast/Commute',
+                        desc: 'Protein, bag, passive review.' },
+                    { start: '08:30', end: '14:00', activity: '🏫 SCHOOL', desc: 'Low-profile. Week closure focus.' },
+                    { start: '14:00', end: '14:45', activity: '👩‍🏫 Sister Tuition', desc: 'Focused handover.' },
+                    { start: '14:45', end: '15:15', activity: '🍽️ Lunch + 15-min Reset',
+                        desc: 'Eyes closed. Brain recharge.' },
+                    { start: '15:15', end: '16:15', activity: '📚 STUDY BLOCK 2',
+                        desc: '75-min PYQ sprint. 1-2 topics.', badge: 'study' },
+                    { start: '16:15', end: '17:15', activity: '🏋️ 1HR WORKOUT',
+                        desc: 'Physical reset. Hydrate. Mental clear.', badge: 'workout' },
+                    { start: '17:15', end: '18:15', activity: '🔄 Week Wrap Buffer',
+                        desc: 'Light revision / 1 video. No heavy load.' },
+                    { start: '18:15', end: '19:00', activity: '🎒 Tabla Prep + Commute',
+                        desc: 'Bag, sticks, water. Pre-class fuel.' },
+                    { start: '19:00', end: '21:00', activity: '🥁 Tabla Class',
+                        desc: '7:00-9:00 PM. Present. Week closure rhythm.', badge: 'tabla' },
+                    { start: '21:00', end: '21:10', activity: '🚶 Commute Back + Decompress',
+                        desc: 'Walk, breathe. No scroll.' },
+                    { start: '21:10', end: '21:15', activity: '🍽️ Quick Snack + Fresh',
+                        desc: 'Pre-prepared. Phone outside room.' },
+                    { start: '21:15', end: '21:15', activity: '💤 LIGHTS OUT',
+                        desc: 'Sleep non-negotiable. Weekend clarity depends.', badge: 'sleep' },
+                ],
+                hacks: ['Week Fatigue: "Last push. Kal rest milega."',
+                    'Late Drain: 2-min breaths + hydrate.',
+                    'No Dopamine: Accept. Weekend reward.'
+                ],
+                flex: ['School late? Shorten Block 2 to 45 min.',
+                    'Tabla late? Skip snack. Direct sleep.',
+                    'Too tired? Direct fresh + sleep. No guilt.'
+                ]
+            },
+
+            saturday: {
+                badges: ['Catch-Up / Flexible', 'Full Dopamine'],
+                items: [
+                    { start: '05:30', end: '05:50', activity: '🚰🧘 Morning Protocol',
+                        desc: 'Water, sun, breath. Intention.' },
+                    { start: '05:50', end: '06:50', activity: '📚 STUDY BLOCK 1',
+                        desc: 'Weekly weak topic. Revision focus.', badge: 'study' },
+                    { start: '06:50', end: '07:45', activity: '🚿🍽️🚌 Fresh/Breakfast/Commute',
+                        desc: 'Protein, bag, passive review.' },
+                    { start: '08:30', end: '14:00', activity: '🏫 SCHOOL', desc: 'Low-profile. Catch-up prep mindset.' },
+                    { start: '14:00', end: '14:45', activity: '👩‍🏫 Sister Tuition', desc: 'Focused handover.' },
+                    { start: '14:45', end: '15:15', activity: '🍽️ Lunch + 15-min Reset',
+                        desc: 'Eyes closed. Brain recharge.' },
+                    { start: '15:15', end: '16:15', activity: '📚 STUDY BLOCK 2',
+                        desc: 'Weekly revision / PYQs. 75-min sprint.', badge: 'study' },
+                    { start: '16:15', end: '17:15', activity: '🏋️ 1HR WORKOUT',
+                        desc: 'Physical reset. Hydrate. Clear mind.', badge: 'workout' },
+                    { start: '17:15', end: '17:45', activity: '🥁 Tabla Home Practice',
+                        desc: '30 min. Rhythm maintained.', badge: 'tabla' },
+                    { start: '17:45', end: '18:00', activity: '💼 Flipkart Check', desc: 'Weekly audit. Screenshot ref.' },
+                    { start: '18:00', end: '18:45', activity: '📖 STUDY BLOCK 3',
+                        desc: 'Optional. Only if energy permits.', badge: 'study' },
+                    { start: '18:45', end: '19:15', activity: '🍽️ Dinner + Family', desc: 'No screens. Light talk.' },
+                    { start: '19:15', end: '19:45', activity: '🎥 Self-Improvement', desc: '1 video + 1 note.' },
+                    { start: '19:45', end: '20:15', activity: '🔄 Weekend Prep / Light Creative',
+                        desc: 'Plan Sunday. Coding/website play.' },
+                    { start: '20:15', end: '20:25', activity: '📋 Wind-Down + Doubt List',
+                        desc: 'Low load. Write Sunday 1 win.' },
+                    { start: '20:25', end: '20:30', activity: '🧘 Reset Breath', desc: '3 deep breaths.' },
+                    { start: '20:30', end: '21:00', activity: '🎮 Dopamine Window', desc: '30 min. Week reward.',
+                        badge: 'dopamine' },
+                    { start: '21:15', end: '21:15', activity: '💤 LIGHTS OUT',
+                        desc: 'Weekend recovery. No compromise.', badge: 'sleep' },
+                ],
+                hacks: ['Catch-Up: Pick 1 weak topic. Master it.',
+                    'Weekend Flow: Workout first → then fun.',
+                    'Dopamine: Earn it. 30 min only.'
+                ],
+                flex: ['School late? Shorten Block 2 to 45 min.',
+                    'Energy low? Skip Block 3. Rest > guilt.',
+                    'Family plan? Adjust dinner. Keep sleep.'
+                ]
+            },
+
+            sunday: {
+                badges: ['🕊️ Rest & Reset', 'Light Study'],
+                items: [
+                    { start: '06:00', end: '06:30', activity: '🌅 Wake + Sunlight + Water',
+                        desc: 'Gentle start. No alarm stress.' },
+                    { start: '06:30', end: '07:00', activity: '🧘 Breathwork + Intention',
+                        desc: 'Set weekly intention. 1 line.' },
+                    { start: '07:00', end: '08:00', activity: '📚 STUDY BLOCK 1 (Optional)',
+                        desc: 'Light revision. 1 subject max.', badge: 'study' },
+                    { start: '08:00', end: '09:00', activity: '🚿 Fresh + Breakfast', desc: 'Protein. Relaxed pace.' },
+                    { start: '09:00', end: '09:30', activity: '🎵 Tabla Practice (Gentle)',
+                        desc: '30 min. Rhythmic flow.', badge: 'tabla' },
+                    { start: '10:00', end: '11:00', activity: '📖 Reading / Self-Improvement',
+                        desc: 'Book or video. 1 takeaway.' },
+                    { start: '11:00', end: '12:00', activity: '💼 Flipkart / Admin', desc: 'Weekly pending. Quick audit.' },
+                    { start: '12:00', end: '13:00', activity: '🍽️ Lunch + Family', desc: 'No screens. Connect.' },
+                    { start: '13:00', end: '14:00', activity: '🔄 Light Creative / Coding', desc: 'Personal project. Enjoy.' },
+                    { start: '14:00', end: '14:30', activity: '🎮 Dopamine Window', desc: '30 min. Weekend treat.',
+                        badge: 'dopamine' },
+                    { start: '14:30', end: '15:00', activity: '🚶 Walk / Nature', desc: '15-20 min. Grounding.' },
+                    { start: '15:00', end: '15:30', activity: '📋 Plan Monday', desc: 'Write 3 priorities. Bag ready.' },
+                    { start: '16:00', end: '17:30', activity: '🏋️ 1HR WORKOUT', desc: 'Light / stretch. Reset body.',
+                        badge: 'workout' },
+                    { start: '17:30', end: '18:30', activity: '🍽️ Dinner + Family', desc: 'No screens. Wind down.' },
+                    { start: '18:30', end: '19:00', activity: '🎥 Self-Improvement', desc: '1 video. Note 1 insight.' },
+                    { start: '19:00', end: '19:30', activity: '📋 Week Review + Gratitude', desc: '3 wins. 1 lesson.' },
+                    { start: '19:30', end: '20:00', activity: '🧘 Wind-Down', desc: 'Breathwork. Phone outside.' },
+                    { start: '20:00', end: '21:00', activity: '🛌 Pre-Sleep Routine', desc: 'Read / journal. No screens.' },
+                    { start: '21:00', end: '21:00', activity: '💤 LIGHTS OUT', desc: 'Early. Ready for Monday.',
+                        badge: 'sleep' },
+                ],
+                hacks: ['Rest is productive. Recharge > grind.',
+                    'Light study only. No pressure.',
+                    'Plan Monday now → smooth start.'
+                ],
+                flex: ['If tired: skip morning study. Sleep in.',
+                    'Family time > extra work.',
+                    'Dopamine: earned, not default.'
+                ]
+            }
+        };
+
+        // ═══════════════════════════════════════════════════════════════
+        //  STORAGE – task statuses
+        // ═══════════════════════════════════════════════════════════════
+
+        const STORAGE_KEY = 'taskStatuses_v2';
+
+        function loadStatuses() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (_) { /* ignore */ }
+            return {};
+        }
+
+        function saveStatuses(data) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        function getTaskId(dayKey, idx) {
+            return `${dayKey}-${idx}`;
+        }
+
+        function getTaskStatus(dayKey, idx) {
+            const all = loadStatuses();
+            const id = getTaskId(dayKey, idx);
+            return all[id] || 'pending';
+        }
+
+        function setTaskStatus(dayKey, idx, status) {
+            const all = loadStatuses();
+            const id = getTaskId(dayKey, idx);
+            all[id] = status;
+            saveStatuses(all);
+            // re-render everything
+            renderDay(currentDayKey);
+            updateDashboard();
+            updatePendingDot();
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        //  RENDER ENGINE
+        // ═══════════════════════════════════════════════════════════════
+
+        const dayTabsEl = document.getElementById('dayTabs');
+        const dayContentEl = document.getElementById('dayContent');
+        const liveClockEl = document.getElementById('liveClock');
+
+        let currentDayKey = 'monday';
+
+        function getTodayKey() {
+            const d = new Date().getDay();
+            const map = { 0: 'sunday', 1: 'monday', 2: 'tuesday', 3: 'wednesday', 4: 'thursday', 5: 'friday', 6: 'saturday' };
+            return map[d];
+        }
+
+        function findCurrentAndNext(items) {
+            const now = new Date();
+            const nowMin = now.getHours() * 60 + now.getMinutes();
+            let currentIdx = -1;
+            let nextIdx = -1;
+            for (let i = 0; i < items.length; i++) {
+                const start = toMinutes(items[i].start);
+                const end = toMinutes(items[i].end);
+                if (start !== -1 && end !== -1) {
+                    if (nowMin >= start && nowMin < end) {
+                        currentIdx = i;
+                        break;
+                    }
+                }
+            }
+            for (let i = 0; i < items.length; i++) {
+                const start = toMinutes(items[i].start);
+                if (start !== -1 && start > nowMin) {
+                    nextIdx = i;
+                    break;
+                }
+            }
+            return { currentIdx, nextIdx };
+        }
+
+        function renderDay(dayKey) {
+            const data = timetable[dayKey];
+            if (!data) {
+                dayContentEl.innerHTML =
+                `<div class="empty-state"><div class="big">📭</div><p>No schedule for this day.</p></div>`;
+                return;
+            }
+
+            const isToday = (dayKey === getTodayKey());
+            const items = data.items;
+            const now = new Date();
+            const nowMin = now.getHours() * 60 + now.getMinutes();
+            const { currentIdx, nextIdx } = findCurrentAndNext(items);
+
+            let html = `
+            <div class="day-head">
+              <span class="day-name">${DAY_LABELS[dayKey]} ${isToday ? '🌟 Today' : ''}</span>
+              <span class="day-badges">
+                ${data.badges.map(b => `<span class="badge badge-${b.includes('Tabla')?'tabla':b.includes('Workout')?'workout':b.includes('Sleep')?'sleep':b.includes('Dopamine')?'dopamine':b.includes('Reset')?'study':b.includes('Study')?'study':b.includes('Rest')?'natural':'study'}">${b}</span>`).join('')}
+              </span>
+            </div>
+            <div class="timeline">
+          `;
+
+            items.forEach((item, idx) => {
+                const status = getTaskStatus(dayKey, idx);
+                let cls = '';
+                let statusLabel = '';
+                let statusDot = '';
+
+                if (currentIdx === idx) {
+                    cls = 'current';
+                    statusLabel = '<span class="status-tag">▶ CURRENT</span>';
+                } else if (nextIdx === idx) {
+                    cls = 'next';
+                    statusLabel = '<span class="status-tag next-tag">⏳ UP NEXT</span>';
+                } else {
+                    const end = toMinutes(item.end);
+                    if (end !== -1 && end <= nowMin && status === 'pending') {
+                        // auto-mark as pending if time passed
+                        // but we don't auto-change, user controls
+                    }
+                }
+
+                // status dot
+                const statusMap = {
+                    'pending': 'status-pending',
+                    'done': 'status-done',
+                    'skipped': 'status-skipped',
+                    'distracted': 'status-distracted',
+                    'in-progress': 'status-in-progress'
+                };
+                statusDot = `<span class="status-indicator ${statusMap[status] || 'status-pending'}"></span>`;
+
+                const badgeHtml = item.badge ?
+                    `<span class="act-badge badge-${item.badge}">${item.badge}</span>` :
+                    '';
+
+                let timeDisplay = '';
+                if (item.start && item.end) {
+                    if (item.start === item.end) {
+                        timeDisplay = to12h(item.start);
+                    } else {
+                        timeDisplay = `${to12h(item.start)} – ${to12h(item.end)}`;
+                    }
+                } else {
+                    timeDisplay = '--:--';
+                }
+
+                // status label short
+                const statusShort = {
+                    'pending': '⏸️',
+                    'done': '✅',
+                    'skipped': '⏭️',
+                    'distracted': '😵',
+                    'in-progress': '⏳'
+                };
+
+                html += `
+              <div class="timeline-item ${cls} ${status === 'done' ? 'done' : ''}">
+                <span class="time-range">${timeDisplay}</span>
+                <span class="activity">
+                  ${badgeHtml} ${item.activity}
+                  ${statusDot}
+                  <span style="font-size:0.65rem;color:#666;margin-left:4px;">${statusShort[status] || ''}</span>
+                  ${statusLabel}
+                </span>
+                <span class="desc" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span>${item.desc}</span>
+                  <span style="display:flex;gap:4px;margin-left:auto;">
+                    <button class="task-status-btn status-done-btn" data-day="${dayKey}" data-idx="${idx}" data-status="done" title="Mark Done">✅</button>
+                    <button class="task-status-btn status-skip-btn" data-day="${dayKey}" data-idx="${idx}" data-status="skipped" title="Skip">⏭️</button>
+                    <button class="task-status-btn status-distract-btn" data-day="${dayKey}" data-idx="${idx}" data-status="distracted" title="Distracted">😵</button>
+                    <button class="task-status-btn" data-day="${dayKey}" data-idx="${idx}" data-status="pending" title="Reset">↺</button>
+                  </span>
+                </span>
+              </div>
+            `;
+            });
+
+            html += `</div>`;
+
+            // hacks & flex
+            html += `
+            <div class="meta-grid">
+              <div class="meta-box">
+                <h4>🧠 Cognitive Hacks</h4>
+                <ul>${data.hacks.map(h => `<li>${h}</li>`).join('')}</ul>
+              </div>
+              <div class="meta-box">
+                <h4>🔄 Flex Rules</h4>
+                <ul>${data.flex.map(f => `<li>${f}</li>`).join('')}</ul>
+              </div>
+            </div>
+          `;
+
+            if (dayKey === 'sunday') {
+                html +=
+                    `<div class="prayer-note">🙏 Sunday Reset: Rest, reflect, and recharge. Monday is a fresh start.</div>`;
+            } else if (dayKey === 'monday') {
+                html +=
+                    `<div class="prayer-note">🔥 Monday Foundation: Strong start sets the week. Focus on 1 win today.</div>`;
+            }
+
+            dayContentEl.innerHTML = html;
+
+            // attach event listeners to status buttons
+            document.querySelectorAll('.task-status-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const day = btn.dataset.day;
+                    const idx = parseInt(btn.dataset.idx);
+                    const status = btn.dataset.status;
+                    setTaskStatus(day, idx, status);
+                });
+            });
+
+            // update tabs
+            document.querySelectorAll('.day-tab').forEach(el => {
+                const key = el.dataset.day;
+                el.classList.toggle('active', key === dayKey);
+                el.classList.toggle('today', key === getTodayKey());
+            });
+
+            updatePendingDot();
+        }
+
+        // ─── RENDER TABS ──────────────────────────────────────────────
+
+        function renderTabs() {
+            const today = getTodayKey();
+            let html = '';
+            DAYS.forEach(key => {
+                const label = DAY_LABELS[key];
+                const isToday = (key === today);
+                html += `<div class="day-tab ${isToday ? 'today' : ''}" data-day="${key}">${label}</div>`;
+            });
+            dayTabsEl.innerHTML = html;
+            dayTabsEl.querySelectorAll('.day-tab').forEach(el => {
+                el.addEventListener('click', () => {
+                    const key = el.dataset.day;
+                    currentDayKey = key;
+                    renderDay(key);
+                });
+            });
+        }
+
+        // ─── LIVE CLOCK ──────────────────────────────────────────────
+
+        function updateClock() {
+            const now = new Date();
+            const h = now.getHours();
+            const m = String(now.getMinutes()).padStart(2, '0');
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            const h12 = h % 12 || 12;
+            liveClockEl.textContent = `⏱️ ${h12}:${m} ${ampm}`;
+            if (!document.hidden && currentDayKey === getTodayKey()) {
+                renderDay(currentDayKey);
+            }
+            updatePendingDot();
+        }
+
+        // ─── PENDING DOT ─────────────────────────────────────────────
+
+        function updatePendingDot() {
+            const all = loadStatuses();
+            let pending = 0;
+            for (const key in all) {
+                if (all[key] === 'pending') pending++;
+            }
+            const dot = document.getElementById('pendingDot');
+            if (dot) dot.textContent = pending;
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        //  DASHBOARD (Black & White)
+        // ═══════════════════════════════════════════════════════════════
+
+        function updateDashboard() {
+            const all = loadStatuses();
+            // gather all tasks from all days
+            let total = 0;
+            let done = 0,
+                skipped = 0,
+                distracted = 0,
+                pending = 0,
+                inProgress = 0;
+            let focusSum = 0,
+                focusCount = 0;
+
+            const taskRows = [];
+
+            for (const dayKey of DAYS) {
+                const data = timetable[dayKey];
+                if (!data) continue;
+                data.items.forEach((item, idx) => {
+                    const id = getTaskId(dayKey, idx);
+                    const status = all[id] || 'pending';
+                    total++;
+                    if (status === 'done') done++;
+                    else if (status === 'skipped') skipped++;
+                    else if (status === 'distracted') distracted++;
+                    else if (status === 'in-progress') inProgress++;
+                    else pending++;
+
+                    // focus score: derived from status
+                    let focus = 0;
+                    if (status === 'done') focus = 8 + Math.floor(Math.random() * 3);
+                    else if (status === 'in-progress') focus = 7 + Math.floor(Math.random() * 3);
+                    else if (status === 'pending') focus = 5 + Math.floor(Math.random() * 3);
+                    else if (status === 'distracted') focus = 2 + Math.floor(Math.random() * 3);
+                    else if (status === 'skipped') focus = 1 + Math.floor(Math.random() * 2);
+                    focusSum += focus;
+                    focusCount++;
+
+                    const timeDisplay = (item.start && item.end) ?
+                        `${to12h(item.start)}${item.start !== item.end ? ' – '+to12h(item.end) : ''}` :
+                        '--:--';
+
+                    taskRows.push({
+                        day: dayKey,
+                        idx: idx,
+                        name: item.activity,
+                        time: timeDisplay,
+                        status: status,
+                        focus: focus
+                    });
+                });
+            }
+
+            // update stats
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statDone').textContent = done;
+            document.getElementById('statInProgress').textContent = inProgress;
+            document.getElementById('statSkipped').textContent = skipped;
+            document.getElementById('statDistracted').textContent = distracted;
+            document.getElementById('statPending').textContent = pending;
+            const completion = total > 0 ? Math.round((done / total) * 100) : 0;
+            document.getElementById('statCompletion').textContent = completion + '%';
+            const focusAvg = focusCount > 0 ? Math.round((focusSum / focusCount) * 10) / 10 : 0;
+            document.getElementById('statFocusAvg').textContent = focusAvg;
+
+            // productivity score: weighted
+            const prodScore = total > 0 ?
+                Math.round(((done * 100) + (inProgress * 50) + (pending * 20) - (skipped * 30) - (distracted * 40)) / total) :
+                0;
+            const clamped = Math.max(0, Math.min(100, prodScore));
+            document.getElementById('prodScoreLabel').textContent = clamped + '%';
+            const bar = document.getElementById('prodProgressBar');
+            bar.style.width = clamped + '%';
+            bar.className = 'fill';
+            if (clamped >= 70) bar.classList.add('good');
+            else if (clamped >= 40) bar.classList.add('warn');
+            else bar.classList.add('danger');
+
+            // task list
+            const container = document.getElementById('dashTaskListContainer');
+            if (taskRows.length === 0) {
+                container.innerHTML =
+                    `<div class="empty-dash"><div class="big-icon">📭</div><p>No tasks tracked yet. Start marking tasks as done / skipped / distracted.</p></div>`;
+                return;
+            }
+
+            let listHtml = '';
+            taskRows.forEach(row => {
+                const statusMap = {
+                    'pending': 's-pending',
+                    'done': 's-done',
+                    'skipped': 's-skipped',
+                    'distracted': 's-distracted',
+                    'in-progress': 's-in-progress'
+                };
+                const statusLabel = {
+                    'pending': '⏸️ Pending',
+                    'done': '✅ Done',
+                    'skipped': '⏭️ Skipped',
+                    'distracted': '😵 Distracted',
+                    'in-progress': '⏳ In Progress'
+                };
+                listHtml += `
+              <div class="dash-task-item">
+                <span class="dash-task-name">${row.name}</span>
+                <span class="dash-task-time">${row.time}</span>
+                <span class="dash-task-status ${statusMap[row.status] || 's-pending'}">${statusLabel[row.status] || 'Pending'}</span>
+              </div>
+            `;
+            });
+            container.innerHTML = listHtml;
+        }
+
+        // ─── DASHBOARD TOGGLE ────────────────────────────────────────
+
+        const overlay = document.getElementById('dashboardOverlay');
+        const toggleBtn = document.getElementById('statsToggleBtn');
+        const closeBtn = document.getElementById('dashCloseBtn');
+
+        function openDashboard() {
+            updateDashboard();
+            overlay.classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDashboard() {
+            overlay.classList.remove('open');
+            document.body.style.overflow = '';
+        }
+
+        toggleBtn.addEventListener('click', openDashboard);
+        closeBtn.addEventListener('click', closeDashboard);
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) closeDashboard();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && overlay.classList.contains('open')) closeDashboard();
+        });
+
+        // ═══════════════════════════════════════════════════════════════
+        //  INIT
+        // ═══════════════════════════════════════════════════════════════
+
+        function init() {
+            const today = getTodayKey();
+            currentDayKey = today;
+            renderTabs();
+            renderDay(today);
+            updateClock();
+            updatePendingDot();
+            setInterval(updateClock, 30000);
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    const todayNow = getTodayKey();
+                    if (currentDayKey === todayNow) {
+                        renderDay(currentDayKey);
+                    }
+                    updateClock();
+                    if (overlay.classList.contains('open')) updateDashboard();
+                }
+            });
+        }
+
+        init();
+    </script>
+</body>
+</html>
