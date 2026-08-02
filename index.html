@@ -3,22 +3,22 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bro's Master Timetable | Firebase Sync</title>
-    <!-- Firebase SDKs (compat) -->
+    <title>Bro's Master Timetable | Firebase Sync + Push</title>
+    <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js">
     </script>
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js">
     </script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js">
+    </script>
     <style>
         /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-               ROOT & RESET
-               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
-        *,
-        *::before,
-        *::after {
-            box-sizing: border-box;
+           ROOT & RESET
+           ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+        * {
             margin: 0;
             padding: 0;
+            box-sizing: border-box;
         }
         :root {
             --bg: #0f172a;
@@ -39,11 +39,6 @@
             --shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
             --transition: 0.25s ease;
         }
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
         body {
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
             background: var(--bg);
@@ -57,13 +52,9 @@
             margin: 0 auto;
         }
 
-        /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-               HEADER
-               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
         .app-header {
             text-align: center;
             margin-bottom: 8px;
-            position: relative;
         }
         .app-header h1 {
             font-size: 1.8rem;
@@ -74,6 +65,56 @@
             color: var(--text-muted);
             font-size: 0.9rem;
             margin-top: 2px;
+        }
+        .header-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 10px;
+            background: var(--card);
+            padding: 8px 16px;
+            border-radius: 40px;
+            border: 1px solid var(--border);
+            max-width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .header-controls button,
+        .header-controls select {
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            padding: 4px 14px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .header-controls button:hover {
+            border-color: var(--heading);
+            color: var(--heading);
+        }
+        .toggle-reminder.on {
+            background: var(--natural);
+            color: #0f172a;
+            border-color: var(--natural);
+        }
+        .toggle-reminder.off {
+            background: transparent;
+            color: var(--text-muted);
+        }
+        .push-status {
+            font-size: 0.65rem;
+            padding: 2px 10px;
+            border-radius: 20px;
+            background: var(--border);
+            color: var(--text-muted);
+        }
+        .push-status.active {
+            background: var(--natural);
+            color: #0f172a;
         }
         .live-clock {
             display: inline-block;
@@ -88,54 +129,6 @@
             letter-spacing: 0.3px;
         }
 
-        /* ─── STATS BUTTON (subtle, side) ─── */
-        .stats-btn {
-            position: fixed;
-            right: 18px;
-            bottom: 80px;
-            background: var(--card);
-            border: 1px solid var(--border);
-            color: var(--text-muted);
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            font-size: 1.2rem;
-            cursor: pointer;
-            transition: var(--transition);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: var(--shadow);
-            z-index: 50;
-            font-weight: 500;
-            letter-spacing: 0.3px;
-            text-decoration: none;
-        }
-        .stats-btn:hover {
-            border-color: var(--heading);
-            color: var(--heading);
-            transform: scale(1.05);
-        }
-        .stats-btn .badge-dot {
-            position: absolute;
-            top: -4px;
-            right: -4px;
-            width: 16px;
-            height: 16px;
-            border-radius: 50%;
-            background: var(--dopamine);
-            border: 2px solid var(--bg);
-            font-size: 0.55rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #fff;
-            font-weight: 700;
-        }
-
-        /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-               DAY TABS
-               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
         .day-tabs {
             display: flex;
             flex-wrap: wrap;
@@ -154,7 +147,6 @@
             cursor: pointer;
             transition: var(--transition);
             text-transform: uppercase;
-            letter-spacing: 0.4px;
             user-select: none;
         }
         .day-tab:hover {
@@ -177,9 +169,6 @@
             box-shadow: 0 0 12px #22c55e60;
         }
 
-        /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-               DAY CARD
-               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
         .day-card {
             background: var(--card);
             border: 1px solid var(--border);
@@ -187,9 +176,8 @@
             padding: 16px 14px 18px;
             box-shadow: var(--shadow);
             margin-bottom: 20px;
-            transition: var(--transition);
         }
-        .day-card .day-head {
+        .day-head {
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -199,17 +187,17 @@
             padding-bottom: 10px;
             margin-bottom: 14px;
         }
-        .day-card .day-head .day-name {
+        .day-name {
             font-size: 1.3rem;
             font-weight: 700;
             color: var(--heading);
         }
-        .day-card .day-head .day-badges {
+        .day-badges {
             display: flex;
             flex-wrap: wrap;
             gap: 6px;
         }
-        .day-card .day-head .day-badges .badge {
+        .badge {
             display: inline-block;
             padding: 2px 12px;
             border-radius: 20px;
@@ -250,9 +238,6 @@
             border-color: #22c55e40;
         }
 
-        /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-               TIMELINE
-               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
         .timeline {
             display: flex;
             flex-direction: column;
@@ -268,7 +253,6 @@
             transition: var(--transition);
             border-left: 3px solid transparent;
             align-items: center;
-            cursor: default;
         }
         .timeline-item .time-range {
             font-weight: 600;
@@ -297,6 +281,10 @@
             font-size: 0.8rem;
             color: var(--text-muted);
             line-height: 1.4;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
         }
         .timeline-item .status-indicator {
             display: inline-block;
@@ -381,7 +369,6 @@
             color: var(--text-muted);
         }
 
-        /* ─── TASK STATUS BTN (inline) ─── */
         .task-status-btn {
             background: transparent;
             border: none;
@@ -392,7 +379,6 @@
             border-radius: 4px;
             transition: var(--transition);
             font-weight: 500;
-            letter-spacing: 0.2px;
             border: 1px solid transparent;
             line-height: 1;
         }
@@ -414,9 +400,30 @@
             color: var(--text-muted);
         }
 
-        /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-               META BOXES
-               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+        .reminder-badge {
+            display: inline-block;
+            font-size: 0.65rem;
+            background: var(--dopamine);
+            color: #fff;
+            padding: 0 8px;
+            border-radius: 12px;
+            font-weight: 700;
+            margin-left: 6px;
+            vertical-align: middle;
+            animation: pulse-badge 1.5s ease-in-out infinite;
+        }
+        @keyframes pulse-badge {
+            0%,
+            100% {
+                opacity: 0.7;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 1;
+                transform: scale(1.05);
+            }
+        }
+
         .meta-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -433,12 +440,10 @@
             color: var(--heading);
             font-size: 0.85rem;
             margin-bottom: 6px;
-            letter-spacing: 0.3px;
         }
         .meta-box ul {
             list-style: none;
             padding: 0;
-            margin: 0;
         }
         .meta-box ul li {
             font-size: 0.8rem;
@@ -454,8 +459,6 @@
             color: var(--heading);
             font-size: 0.7rem;
         }
-
-        /* ─── PRAYER ─── */
         .prayer-note {
             background: #1e293b;
             border-left: 3px solid var(--natural);
@@ -467,9 +470,79 @@
             border-radius: 0 6px 6px 0;
         }
 
-        /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-               DASHBOARD OVERLAY (Black & White)
-               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+        .footer {
+            text-align: center;
+            margin-top: 24px;
+            padding: 16px 0 0;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            letter-spacing: 0.3px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 140px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            z-index: 1000;
+            white-space: nowrap;
+        }
+        .toast.show {
+            opacity: 1;
+        }
+
+        .stats-btn {
+            position: fixed;
+            right: 18px;
+            bottom: 80px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow);
+            z-index: 50;
+        }
+        .stats-btn:hover {
+            border-color: var(--heading);
+            color: var(--heading);
+            transform: scale(1.05);
+        }
+        .stats-btn .badge-dot {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--dopamine);
+            border: 2px solid var(--bg);
+            font-size: 0.55rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 700;
+        }
+
         .dashboard-overlay {
             position: fixed;
             inset: 0;
@@ -487,7 +560,6 @@
             display: block;
             opacity: 1;
         }
-
         .dash-header {
             display: flex;
             justify-content: space-between;
@@ -517,15 +589,12 @@
             font-size: 0.8rem;
             cursor: pointer;
             transition: 0.2s;
-            font-weight: 400;
-            letter-spacing: 0.3px;
         }
         .dash-close:hover {
             border-color: #fff;
             color: #fff;
         }
 
-        /* filter bar */
         .filter-bar {
             display: flex;
             gap: 8px;
@@ -554,7 +623,6 @@
             cursor: pointer;
             transition: 0.2s;
             font-weight: 500;
-            letter-spacing: 0.3px;
         }
         .filter-btn:hover {
             border-color: #555;
@@ -567,7 +635,6 @@
             font-weight: 600;
         }
 
-        /* stats grid */
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
@@ -612,7 +679,6 @@
             color: #aaa;
         }
 
-        /* progress */
         .progress-section {
             background: #111;
             border: 1px solid #222;
@@ -650,7 +716,6 @@
             background: #ef5350;
         }
 
-        /* task list */
         .dash-task-list {
             margin-top: 20px;
         }
@@ -718,7 +783,6 @@
             font-variant-numeric: tabular-nums;
             white-space: nowrap;
         }
-
         .empty-dash {
             text-align: center;
             padding: 40px 10px;
@@ -730,34 +794,6 @@
             opacity: 0.3;
         }
 
-        /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-               TOAST
-               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
-        .toast {
-            position: fixed;
-            bottom: 140px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: #1e293b;
-            color: #e2e8f0;
-            padding: 8px 20px;
-            border-radius: 40px;
-            font-size: 0.8rem;
-            border: 1px solid var(--border);
-            box-shadow: var(--shadow);
-            opacity: 0;
-            transition: opacity 0.3s ease;
-            pointer-events: none;
-            z-index: 1000;
-            white-space: nowrap;
-        }
-        .toast.show {
-            opacity: 1;
-        }
-
-        /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-               LOADING
-               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
         .loading-overlay {
             position: fixed;
             inset: 0;
@@ -790,22 +826,6 @@
             }
         }
 
-        /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-               FOOTER
-               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
-        .footer {
-            text-align: center;
-            margin-top: 24px;
-            padding: 16px 0 0;
-            border-top: 1px solid var(--border);
-            color: var(--text-muted);
-            font-size: 0.75rem;
-            letter-spacing: 0.3px;
-        }
-
-        /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-               RESPONSIVE
-               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
         @media (max-width: 700px) {
             .timeline-item {
                 grid-template-columns: 1fr;
@@ -825,7 +845,7 @@
             .timeline-item .desc {
                 font-size: 0.75rem;
             }
-            .day-card .day-head .day-name {
+            .day-name {
                 font-size: 1.1rem;
             }
             .meta-grid {
@@ -877,6 +897,14 @@
                 font-size: 0.65rem;
                 padding: 3px 12px;
             }
+            .header-controls {
+                padding: 6px 12px;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+            .header-controls label {
+                font-size: 0.7rem;
+            }
         }
         @media (max-width: 420px) {
             .timeline-item {
@@ -885,7 +913,7 @@
             .day-card {
                 padding: 12px 10px;
             }
-            .day-card .day-head .day-badges .badge {
+            .day-badges .badge {
                 font-size: 0.6rem;
                 padding: 1px 8px;
             }
@@ -900,6 +928,7 @@
     </style>
 </head>
 <body>
+
     <!-- LOADING OVERLAY -->
     <div class="loading-overlay" id="loadingOverlay">
         <div class="spinner"></div>
@@ -907,43 +936,51 @@
     </div>
 
     <div class="container" id="app">
-
-        <!-- HEADER -->
         <div class="app-header">
             <h1>🎯 Bro's Master Timetable</h1>
-            <div class="sub">📅 School Ends: 2:00 PM &nbsp;·&nbsp; 🏋️ 1hr Daily Workout &nbsp;·&nbsp; 🛌 9:00/9:15 PM Sleep</div>
+            <div class="sub">📅 School Ends: 2:00 PM · 🏋️ 1hr Daily Workout · 🛌 9:00/9:15 PM Sleep</div>
             <div class="live-clock" id="liveClock">⏱️ --:-- --</div>
+
+            <div class="header-controls">
+                <button class="toggle-reminder off" id="toggleReminderBtn">🔔 Reminders Off</button>
+                <label>⏰ Remind before
+                    <select id="reminderMinutesSelect">
+                        <option value="1">1 min</option>
+                        <option value="2" selected>2 min</option>
+                        <option value="3">3 min</option>
+                        <option value="5">5 min</option>
+                        <option value="10">10 min</option>
+                    </select>
+                </label>
+                <span class="push-status" id="pushStatus">📡 Push: Off</span>
+            </div>
         </div>
 
-        <!-- DAY TABS -->
         <div class="day-tabs" id="dayTabs"></div>
 
-        <!-- DAY CARD -->
         <div class="day-card" id="dayCard">
             <div id="dayContent"></div>
         </div>
 
-        <!-- FOOTER -->
-        <div class="footer">🔐 100% Private · Firebase Sync · #DopamineFirst</div>
+        <div class="footer">🔐 100% Private · Firebase Sync + Push · #DopamineFirst</div>
     </div>
 
-    <!-- ─── STATS BUTTON ─── -->
-    <button class="stats-btn" id="statsToggleBtn" title="Task Stats Dashboard">
+    <!-- STATS BUTTON -->
+    <button class="stats-btn" id="statsToggleBtn">
         📊
         <span class="badge-dot" id="pendingDot">0</span>
     </button>
 
-    <!-- ─── TOAST ─── -->
+    <!-- TOAST -->
     <div class="toast" id="toast"></div>
 
-    <!-- ─── DASHBOARD OVERLAY ─── -->
+    <!-- DASHBOARD OVERLAY -->
     <div class="dashboard-overlay" id="dashboardOverlay">
         <div class="dash-header">
             <h2>📋 Task <span>Dashboard</span></h2>
             <button class="dash-close" id="dashCloseBtn">✕ Close</button>
         </div>
 
-        <!-- Filter Bar -->
         <div class="filter-bar">
             <span class="filter-label">📌 View:</span>
             <button class="filter-btn active" data-filter="today">Today</button>
@@ -952,43 +989,17 @@
             <span style="color:#555;font-size:0.7rem;margin-left:auto;" id="filterInfo">Today</span>
         </div>
 
-        <!-- Stats Grid -->
         <div class="stats-grid" id="statsGrid">
-            <div class="stat-card info">
-                <div class="stat-number" id="statTotal">0</div>
-                <div class="stat-label">Total Tasks</div>
-            </div>
-            <div class="stat-card good">
-                <div class="stat-number" id="statDone">0</div>
-                <div class="stat-label">✅ Done</div>
-            </div>
-            <div class="stat-card warn">
-                <div class="stat-number" id="statInProgress">0</div>
-                <div class="stat-label">⏳ In Progress</div>
-            </div>
-            <div class="stat-card danger">
-                <div class="stat-number" id="statSkipped">0</div>
-                <div class="stat-label">⏭️ Skipped</div>
-            </div>
-            <div class="stat-card accent">
-                <div class="stat-number" id="statDistracted">0</div>
-                <div class="stat-label">😵 Distracted</div>
-            </div>
-            <div class="stat-card good">
-                <div class="stat-number" id="statCompletion">0%</div>
-                <div class="stat-label">Completion Rate</div>
-            </div>
-            <div class="stat-card info">
-                <div class="stat-number" id="statFocusAvg">0</div>
-                <div class="stat-label">Avg Focus (1-10)</div>
-            </div>
-            <div class="stat-card warn">
-                <div class="stat-number" id="statPending">0</div>
-                <div class="stat-label">⏸️ Pending</div>
-            </div>
+            <div class="stat-card info"><div class="stat-number" id="statTotal">0</div><div class="stat-label">Total Tasks</div></div>
+            <div class="stat-card good"><div class="stat-number" id="statDone">0</div><div class="stat-label">✅ Done</div></div>
+            <div class="stat-card warn"><div class="stat-number" id="statInProgress">0</div><div class="stat-label">⏳ In Progress</div></div>
+            <div class="stat-card danger"><div class="stat-number" id="statSkipped">0</div><div class="stat-label">⏭️ Skipped</div></div>
+            <div class="stat-card accent"><div class="stat-number" id="statDistracted">0</div><div class="stat-label">😵 Distracted</div></div>
+            <div class="stat-card good"><div class="stat-number" id="statCompletion">0%</div><div class="stat-label">Completion Rate</div></div>
+            <div class="stat-card info"><div class="stat-number" id="statFocusAvg">0</div><div class="stat-label">Avg Focus (1-10)</div></div>
+            <div class="stat-card warn"><div class="stat-number" id="statPending">0</div><div class="stat-label">⏸️ Pending</div></div>
         </div>
 
-        <!-- Progress Bar -->
         <div class="progress-section">
             <div class="p-label">
                 <span>📈 Productivity Score</span>
@@ -999,14 +1010,10 @@
             </div>
         </div>
 
-        <!-- Task List -->
         <div class="dash-task-list">
             <h3>📌 Tasks · Status Overview</h3>
             <div id="dashTaskListContainer">
-                <div class="empty-dash">
-                    <div class="big-icon">📭</div>
-                    <p>No tasks match the current filter.</p>
-                </div>
+                <div class="empty-dash"><div class="big-icon">📭</div><p>No tasks match the current filter.</p></div>
             </div>
         </div>
     </div>
@@ -1029,13 +1036,12 @@
 
         firebase.initializeApp(firebaseConfig);
         const db = firebase.database();
+        const messaging = firebase.messaging.isSupported() ? firebase.messaging() : null;
 
-        // ─── DATA REF ──────────────────────────────────────────────────
-
-        const STATUSES_REF = 'taskStatuses'; // root path in RTDB
+        const STATUSES_REF = 'taskStatuses';
 
         // ═══════════════════════════════════════════════════════════════
-        //  DATA — timetable (same as before)
+        //  DATA — Full Timetable
         // ═══════════════════════════════════════════════════════════════
 
         const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
@@ -1064,8 +1070,9 @@
             return h * 60 + m;
         }
 
-        const timetable = {
+        // ─── TIMETABLE DATA ────────────────────────────────────────────
 
+        const timetable = {
             monday: {
                 badges: ['Foundation Reset', 'No Class Tabla'],
                 items: [
@@ -1117,7 +1124,6 @@
                     'Papa work? "20-min abhi, baaki kal subah" boundary script.'
                 ]
             },
-
             tuesday: {
                 badges: ['Tabla 5:15-7:00', 'Compressed Eve'],
                 items: [
@@ -1155,7 +1161,6 @@
                     'Tired? 10-min read only. Flow builds.'
                 ]
             },
-
             wednesday: {
                 badges: ['Tabla 7:15-9:00', '9:15 PM Sleep'],
                 items: [
@@ -1194,7 +1199,6 @@
                     'Too tired? Direct fresh + sleep. No guilt.'
                 ]
             },
-
             thursday: {
                 badges: ['Tabla 5:15-7:00', 'Balanced Eve'],
                 items: [
@@ -1233,7 +1237,6 @@
                     'Low energy? 10-min read. Flow builds.'
                 ]
             },
-
             friday: {
                 badges: ['Tabla 7:00-9:00', '9:15 PM Sleep'],
                 items: [
@@ -1273,7 +1276,6 @@
                     'Too tired? Direct fresh + sleep. No guilt.'
                 ]
             },
-
             saturday: {
                 badges: ['Catch-Up / Flexible', 'Full Dopamine'],
                 items: [
@@ -1317,7 +1319,6 @@
                     'Family plan? Adjust dinner. Keep sleep.'
                 ]
             },
-
             sunday: {
                 badges: ['🕊️ Rest & Reset', 'Light Study'],
                 items: [
@@ -1361,63 +1362,43 @@
         };
 
         // ═══════════════════════════════════════════════════════════════
-        //  FIREBASE HELPERS (async)
+        //  FIREBASE HELPERS
         // ═══════════════════════════════════════════════════════════════
 
-        let statusesCache = {}; // in-memory cache
+        let statusesCache = {};
 
         function getTaskId(dayKey, idx) {
             return `${dayKey}-${idx}`;
         }
 
-        // Load all statuses from Firebase once
         function loadStatusesFromFirebase() {
-            return new Promise((resolve, reject) => {
-                db.ref(STATUSES_REF).once('value')
-                    .then(snapshot => {
-                        const data = snapshot.val() || {};
-                        statusesCache = data;
-                        resolve(data);
-                    })
-                    .catch(err => {
-                        console.error('Firebase read error:', err);
-                        // fallback to empty
-                        statusesCache = {};
-                        resolve({});
-                    });
-            });
+            return db.ref(STATUSES_REF).once('value')
+                .then(snapshot => {
+                    statusesCache = snapshot.val() || {};
+                })
+                .catch(() => { statusesCache = {}; });
         }
 
-        // Write a single status update to Firebase
         function saveStatusToFirebase(taskId, status) {
             statusesCache[taskId] = status;
-            // update only that node
-            db.ref(`${STATUSES_REF}/${taskId}`).set(status)
-                .catch(err => console.error('Firebase write error:', err));
+            db.ref(`${STATUSES_REF}/${taskId}`).set(status).catch(() => {});
         }
-
-        // ─── REAL-TIME LISTENER ──────────────────────────────────────
 
         let firebaseListenerAttached = false;
 
         function attachFirebaseListener() {
             if (firebaseListenerAttached) return;
             firebaseListenerAttached = true;
-
             db.ref(STATUSES_REF).on('value', (snapshot) => {
-                const data = snapshot.val() || {};
-                statusesCache = data;
-                // Re-render current day and update dashboard if open
+                statusesCache = snapshot.val() || {};
                 renderDay(currentDayKey);
-                if (overlay.classList.contains('open')) {
-                    updateDashboard(currentFilter);
-                }
+                if (overlay.classList.contains('open')) updateDashboard(currentFilter);
                 updatePendingDot();
             });
         }
 
         // ═══════════════════════════════════════════════════════════════
-        //  RENDER ENGINE (uses statusesCache)
+        //  RENDER ENGINE
         // ═══════════════════════════════════════════════════════════════
 
         const dayTabsEl = document.getElementById('dayTabs');
@@ -1439,15 +1420,10 @@
 
         function setTaskStatus(dayKey, idx, status) {
             const id = getTaskId(dayKey, idx);
-            // update cache
             statusesCache[id] = status;
-            // write to Firebase
             saveStatusToFirebase(id, status);
-            // re-render (listener will also trigger, but we do it now for immediate feedback)
             renderDay(currentDayKey);
-            if (overlay.classList.contains('open')) {
-                updateDashboard(currentFilter);
-            }
+            if (overlay.classList.contains('open')) updateDashboard(currentFilter);
             updatePendingDot();
             showToast(`Task marked as ${status}`);
         }
@@ -1455,24 +1431,16 @@
         function findCurrentAndNext(items) {
             const now = new Date();
             const nowMin = now.getHours() * 60 + now.getMinutes();
-            let currentIdx = -1;
-            let nextIdx = -1;
+            let currentIdx = -1,
+                nextIdx = -1;
             for (let i = 0; i < items.length; i++) {
                 const start = toMinutes(items[i].start);
                 const end = toMinutes(items[i].end);
-                if (start !== -1 && end !== -1) {
-                    if (nowMin >= start && nowMin < end) {
-                        currentIdx = i;
-                        break;
-                    }
-                }
+                if (start !== -1 && end !== -1 && nowMin >= start && nowMin < end) { currentIdx = i; break; }
             }
             for (let i = 0; i < items.length; i++) {
                 const start = toMinutes(items[i].start);
-                if (start !== -1 && start > nowMin) {
-                    nextIdx = i;
-                    break;
-                }
+                if (start !== -1 && start > nowMin) { nextIdx = i; break; }
             }
             return { currentIdx, nextIdx };
         }
@@ -1501,51 +1469,41 @@
             <div class="timeline">
           `;
 
+            const reminderMinutes = parseInt(document.getElementById('reminderMinutesSelect').value) || 2;
+
             items.forEach((item, idx) => {
                 const status = getTaskStatus(dayKey, idx);
-                let cls = '';
-                let statusLabel = '';
-                let statusDot = '';
+                let cls = '',
+                    statusLabel = '',
+                    statusDot = '';
+                if (currentIdx === idx) { cls = 'current';
+                    statusLabel = '<span class="status-tag">▶ CURRENT</span>'; } else if (nextIdx === idx) { cls =
+                        'next';
+                    statusLabel = '<span class="status-tag next-tag">⏳ UP NEXT</span>'; }
 
-                if (currentIdx === idx) {
-                    cls = 'current';
-                    statusLabel = '<span class="status-tag">▶ CURRENT</span>';
-                } else if (nextIdx === idx) {
-                    cls = 'next';
-                    statusLabel = '<span class="status-tag next-tag">⏳ UP NEXT</span>';
-                }
-
-                const statusMap = {
-                    'pending': 'status-pending',
-                    'done': 'status-done',
-                    'skipped': 'status-skipped',
-                    'distracted': 'status-distracted',
-                    'in-progress': 'status-in-progress'
-                };
+                const statusMap = { 'pending': 'status-pending', 'done': 'status-done', 'skipped': 'status-skipped',
+                    'distracted': 'status-distracted', 'in-progress': 'status-in-progress' };
                 statusDot = `<span class="status-indicator ${statusMap[status] || 'status-pending'}"></span>`;
 
-                const badgeHtml = item.badge ?
-                    `<span class="act-badge badge-${item.badge}">${item.badge}</span>` :
-                    '';
+                const badgeHtml = item.badge ? `<span class="act-badge badge-${item.badge}">${item.badge}</span>` : '';
 
                 let timeDisplay = '';
                 if (item.start && item.end) {
-                    if (item.start === item.end) {
-                        timeDisplay = to12h(item.start);
-                    } else {
-                        timeDisplay = `${to12h(item.start)} – ${to12h(item.end)}`;
-                    }
-                } else {
-                    timeDisplay = '--:--';
-                }
+                    if (item.start === item.end) timeDisplay = to12h(item.start);
+                    else timeDisplay = `${to12h(item.start)} – ${to12h(item.end)}`;
+                } else timeDisplay = '--:--';
 
-                const statusShort = {
-                    'pending': '⏸️',
-                    'done': '✅',
-                    'skipped': '⏭️',
-                    'distracted': '😵',
-                    'in-progress': '⏳'
-                };
+                const statusShort = { 'pending': '⏸️', 'done': '✅', 'skipped': '⏭️', 'distracted': '😵',
+                    'in-progress': '⏳' };
+
+                let reminderBadge = '';
+                if (status === 'pending' || status === 'in-progress') {
+                    const startMin = toMinutes(item.start);
+                    if (startMin !== -1 && startMin > nowMin && (startMin - nowMin) <= reminderMinutes * 60) {
+                        reminderBadge =
+                            `<span class="reminder-badge">🔔 ${Math.round((startMin - nowMin)/60)} min</span>`;
+                    }
+                }
 
                 html += `
               <div class="timeline-item ${cls} ${status === 'done' ? 'done' : ''}">
@@ -1555,8 +1513,9 @@
                   ${statusDot}
                   <span style="font-size:0.65rem;color:#666;margin-left:4px;">${statusShort[status] || ''}</span>
                   ${statusLabel}
+                  ${reminderBadge}
                 </span>
-                <span class="desc" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="desc">
                   <span>${item.desc}</span>
                   <span style="display:flex;gap:3px;margin-left:auto;">
                     <button class="task-status-btn status-done-btn" data-day="${dayKey}" data-idx="${idx}" data-status="done" title="Done">✅</button>
@@ -1571,7 +1530,6 @@
 
             html += `</div>`;
 
-            // hacks & flex
             html += `
             <div class="meta-grid">
               <div class="meta-box">
@@ -1595,7 +1553,6 @@
 
             dayContentEl.innerHTML = html;
 
-            // attach event listeners to status buttons
             document.querySelectorAll('.task-status-btn').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -1606,7 +1563,6 @@
                 });
             });
 
-            // update tabs
             document.querySelectorAll('.day-tab').forEach(el => {
                 const key = el.dataset.day;
                 el.classList.toggle('active', key === dayKey);
@@ -1615,8 +1571,6 @@
 
             updatePendingDot();
         }
-
-        // ─── RENDER TABS ──────────────────────────────────────────────
 
         function renderTabs() {
             const today = getTodayKey();
@@ -1636,8 +1590,6 @@
             });
         }
 
-        // ─── LIVE CLOCK ──────────────────────────────────────────────
-
         function updateClock() {
             const now = new Date();
             const h = now.getHours();
@@ -1645,24 +1597,15 @@
             const ampm = h >= 12 ? 'PM' : 'AM';
             const h12 = h % 12 || 12;
             liveClockEl.textContent = `⏱️ ${h12}:${m} ${ampm}`;
-            if (!document.hidden && currentDayKey === getTodayKey()) {
-                renderDay(currentDayKey);
-            }
+            if (!document.hidden && currentDayKey === getTodayKey()) renderDay(currentDayKey);
             updatePendingDot();
         }
 
-        // ─── PENDING DOT ─────────────────────────────────────────────
-
         function updatePendingDot() {
             let pending = 0;
-            for (const key in statusesCache) {
-                if (statusesCache[key] === 'pending') pending++;
-            }
-            const dot = document.getElementById('pendingDot');
-            if (dot) dot.textContent = pending;
+            for (const key in statusesCache) { if (statusesCache[key] === 'pending') pending++; }
+            document.getElementById('pendingDot').textContent = pending;
         }
-
-        // ─── TOAST ──────────────────────────────────────────────────────
 
         let toastTimeout;
 
@@ -1671,42 +1614,205 @@
             el.textContent = msg;
             el.classList.add('show');
             clearTimeout(toastTimeout);
-            toastTimeout = setTimeout(() => {
-                el.classList.remove('show');
-            }, 2000);
+            toastTimeout = setTimeout(() => { el.classList.remove('show'); }, 2000);
         }
 
         // ═══════════════════════════════════════════════════════════════
-        //  DASHBOARD (uses statusesCache)
+        //  PUSH NOTIFICATIONS (Firebase Cloud Messaging)
+        // ═══════════════════════════════════════════════════════════════
+
+        let fcmToken = null,
+            pushEnabled = false;
+        const pushStatusEl = document.getElementById('pushStatus');
+
+        async function setupPushNotifications() {
+            if (!messaging) {
+                pushStatusEl.textContent = '📡 Push: Unsupported';
+                return;
+            }
+            try {
+                const permission = await Notification.requestPermission();
+                if (permission !== 'granted') {
+                    pushStatusEl.textContent = '📡 Push: Blocked';
+                    return;
+                }
+
+                // Your actual VAPID key from Firebase Console
+                const vapidKey =
+                    'BMRA3sI6zVafSj6b5iYNdcMVCpM6aBMgSJ80nnwFyGRbwT7-xkaDC1U4FmV5b-aHoGZmZ7otp1eoKEVZQkevVP8';
+
+                const token = await messaging.getToken({ vapidKey });
+                if (token) {
+                    fcmToken = token;
+                    pushEnabled = true;
+                    pushStatusEl.textContent = '📡 Push: Active ✅';
+                    pushStatusEl.className = 'push-status active';
+                    await db.ref('fcmTokens/' + token).set({ token, userId: 'bro', timestamp: Date.now() });
+                    messaging.onMessage((payload) => {
+                        if (payload.notification) {
+                            const title = payload.notification.title || 'Reminder';
+                            const body = payload.notification.body || '';
+                            showToast(`🔔 ${title} — ${body}`);
+                            if (Notification.permission === 'granted')
+                                new Notification(title, { body, icon: '🔔' });
+                            playBeep();
+                        }
+                    });
+                } else {
+                    pushStatusEl.textContent = '📡 Push: No token';
+                }
+            } catch (err) {
+                console.warn('Push setup error:', err);
+                pushStatusEl.textContent = '📡 Push: Error';
+            }
+        }
+
+        function playBeep() {
+            try {
+                const ctx = new(window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.frequency.value = 880;
+                osc.type = 'sine';
+                gain.gain.value = 0.3;
+                osc.start();
+                osc.stop(ctx.currentTime + 0.3);
+                setTimeout(() => {
+                    const osc2 = ctx.createOscillator();
+                    const gain2 = ctx.createGain();
+                    osc2.connect(gain2);
+                    gain2.connect(ctx.destination);
+                    osc2.frequency.value = 1100;
+                    osc2.type = 'sine';
+                    gain2.gain.value = 0.3;
+                    osc2.start();
+                    osc2.stop(ctx.currentTime + 0.2);
+                }, 350);
+            } catch (_) {}
+        }
+
+        function sendPushNotification(title, body) {
+            if (Notification.permission === 'granted') {
+                try {
+                    const notif = new Notification(title, { body, icon: '🔔', vibrate: [200, 100, 200] });
+                    notif.onclick = function() { window.focus();
+                        this.close(); };
+                    setTimeout(() => notif.close(), 10000);
+                } catch (_) {}
+            }
+            playBeep();
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        //  REMINDER SYSTEM
+        // ═══════════════════════════════════════════════════════════════
+
+        let reminderEnabled = false,
+            reminderInterval = null,
+            remindedTasks = new Set();
+
+        function checkReminders() {
+            if (!reminderEnabled) return;
+            const now = new Date();
+            const nowMin = now.getHours() * 60 + now.getMinutes();
+            const todayKey = getTodayKey();
+            const data = timetable[todayKey];
+            if (!data) return;
+
+            const reminderMinutes = parseInt(document.getElementById('reminderMinutesSelect').value) || 2;
+
+            data.items.forEach((item, idx) => {
+                const status = getTaskStatus(todayKey, idx);
+                if (status !== 'pending' && status !== 'in-progress') return;
+                const startMin = toMinutes(item.start);
+                if (startMin === -1) return;
+                const diff = startMin - nowMin;
+                if (diff > 0 && diff <= reminderMinutes * 60) {
+                    const taskId = getTaskId(todayKey, idx);
+                    if (remindedTasks.has(taskId)) return;
+                    const title = `⏰ Upcoming: ${item.activity}`;
+                    const body = `Starts at ${to12h(item.start)} (in ${Math.round(diff/60)} min)`;
+                    sendPushNotification(title, body);
+                    showToast(`🔔 ${title} — ${body}`);
+                    remindedTasks.add(taskId);
+                    renderDay(currentDayKey);
+                } else if (diff <= 0) {
+                    remindedTasks.delete(getTaskId(todayKey, idx));
+                }
+            });
+        }
+
+        function startReminderSystem() {
+            if (reminderInterval) clearInterval(reminderInterval);
+            if (reminderEnabled) {
+                checkReminders();
+                reminderInterval = setInterval(checkReminders, 15000);
+            }
+        }
+
+        // ─── TOGGLE ───────────────────────────────────────────────────
+
+        const toggleBtn = document.getElementById('toggleReminderBtn');
+        const reminderSelect = document.getElementById('reminderMinutesSelect');
+
+        if (localStorage.getItem('reminderEnabled') === 'true') {
+            reminderEnabled = true;
+            toggleBtn.textContent = '🔔 Reminders On';
+            toggleBtn.className = 'toggle-reminder on';
+        } else {
+            reminderEnabled = false;
+            toggleBtn.textContent = '🔔 Reminders Off';
+            toggleBtn.className = 'toggle-reminder off';
+        }
+        if (localStorage.getItem('reminderMinutes')) reminderSelect.value = localStorage.getItem('reminderMinutes');
+
+        toggleBtn.addEventListener('click', () => {
+            reminderEnabled = !reminderEnabled;
+            localStorage.setItem('reminderEnabled', reminderEnabled);
+            if (reminderEnabled) {
+                toggleBtn.textContent = '🔔 Reminders On';
+                toggleBtn.className = 'toggle-reminder on';
+                if (Notification.permission === 'default') Notification.requestPermission();
+                remindedTasks.clear();
+                startReminderSystem();
+                showToast('🔔 Reminders enabled');
+            } else {
+                toggleBtn.textContent = '🔔 Reminders Off';
+                toggleBtn.className = 'toggle-reminder off';
+                if (reminderInterval) clearInterval(reminderInterval);
+                remindedTasks.clear();
+                showToast('🔕 Reminders disabled');
+            }
+        });
+
+        reminderSelect.addEventListener('change', () => {
+            localStorage.setItem('reminderMinutes', reminderSelect.value);
+            if (reminderEnabled) { remindedTasks.clear();
+                startReminderSystem(); }
+        });
+
+        // ═══════════════════════════════════════════════════════════════
+        //  DASHBOARD
         // ═══════════════════════════════════════════════════════════════
 
         let currentFilter = 'today';
 
         function getTasksForFilter(filter) {
-            let dayKeys = [];
-            if (filter === 'today') {
-                dayKeys = [getTodayKey()];
-            } else if (filter === 'selected') {
-                dayKeys = [currentDayKey];
-            } else {
-                dayKeys = DAYS;
-            }
-            return dayKeys;
+            if (filter === 'today') return [getTodayKey()];
+            if (filter === 'selected') return [currentDayKey];
+            return DAYS;
         }
 
         function updateDashboard(filter) {
             if (!filter) filter = currentFilter;
             else currentFilter = filter;
-
             document.querySelectorAll('.filter-btn').forEach(btn => {
-                const f = btn.dataset.filter;
-                btn.classList.toggle('active', f === filter);
+                btn.classList.toggle('active', btn.dataset.filter === filter);
             });
-            const infoMap = {
-                'today': 'Today',
-                'selected': `Selected Day (${DAY_LABELS[currentDayKey]})`,
-                'all': 'All Days'
-            };
+            const infoMap = { 'today': 'Today', 'selected': `Selected Day (${DAY_LABELS[currentDayKey]})`,
+                'all': 'All Days' };
             document.getElementById('filterInfo').textContent = infoMap[filter] || '';
 
             const dayKeys = getTasksForFilter(filter);
@@ -1744,15 +1850,7 @@
                     const timeDisplay = (item.start && item.end) ?
                         `${to12h(item.start)}${item.start !== item.end ? ' – '+to12h(item.end) : ''}` :
                         '--:--';
-
-                    taskRows.push({
-                        day: dayKey,
-                        idx: idx,
-                        name: item.activity,
-                        time: timeDisplay,
-                        status: status,
-                        focus: focus
-                    });
+                    taskRows.push({ day: dayKey, idx, name: item.activity, time: timeDisplay, status, focus });
                 });
             });
 
@@ -1767,9 +1865,8 @@
             const focusAvg = focusCount > 0 ? Math.round((focusSum / focusCount) * 10) / 10 : 0;
             document.getElementById('statFocusAvg').textContent = focusAvg;
 
-            const prodScore = total > 0 ?
-                Math.round(((done * 100) + (inProgress * 50) + (pending * 20) - (skipped * 30) - (distracted * 40)) / total) :
-                0;
+            const prodScore = total > 0 ? Math.round(((done * 100) + (inProgress * 50) + (pending * 20) - (skipped * 30) - (
+                distracted * 40)) / total) : 0;
             const clamped = Math.max(0, Math.min(100, prodScore));
             document.getElementById('prodScoreLabel').textContent = clamped + '%';
             const bar = document.getElementById('prodProgressBar');
@@ -1788,20 +1885,10 @@
 
             let listHtml = '';
             taskRows.forEach(row => {
-                const statusMap = {
-                    'pending': 's-pending',
-                    'done': 's-done',
-                    'skipped': 's-skipped',
-                    'distracted': 's-distracted',
-                    'in-progress': 's-in-progress'
-                };
-                const statusLabel = {
-                    'pending': '⏸️ Pending',
-                    'done': '✅ Done',
-                    'skipped': '⏭️ Skipped',
-                    'distracted': '😵 Distracted',
-                    'in-progress': '⏳ In Progress'
-                };
+                const statusMap = { 'pending': 's-pending', 'done': 's-done', 'skipped': 's-skipped',
+                    'distracted': 's-distracted', 'in-progress': 's-in-progress' };
+                const statusLabel = { 'pending': '⏸️ Pending', 'done': '✅ Done', 'skipped': '⏭️ Skipped',
+                    'distracted': '😵 Distracted', 'in-progress': '⏳ In Progress' };
                 listHtml += `
               <div class="dash-task-item">
                 <span class="dash-task-name">${row.name}</span>
@@ -1816,34 +1903,32 @@
         // ─── DASHBOARD TOGGLE ────────────────────────────────────────
 
         const overlay = document.getElementById('dashboardOverlay');
-        const toggleBtn = document.getElementById('statsToggleBtn');
-        const closeBtn = document.getElementById('dashCloseBtn');
-
-        function openDashboard() {
+        document.getElementById('statsToggleBtn').addEventListener('click', () => {
             updateDashboard(currentFilter);
             overlay.classList.add('open');
             document.body.style.overflow = 'hidden';
-        }
-
-        function closeDashboard() {
+        });
+        document.getElementById('dashCloseBtn').addEventListener('click', () => {
             overlay.classList.remove('open');
             document.body.style.overflow = '';
-        }
-
-        toggleBtn.addEventListener('click', openDashboard);
-        closeBtn.addEventListener('click', closeDashboard);
+        });
         overlay.addEventListener('click', (e) => {
-            if (e.target === overlay) closeDashboard();
+            if (e.target === overlay) {
+                overlay.classList.remove('open');
+                document.body.style.overflow = '';
+            }
         });
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && overlay.classList.contains('open')) closeDashboard();
+            if (e.key === 'Escape' && overlay.classList.contains('open')) {
+                overlay.classList.remove('open');
+                document.body.style.overflow = '';
+            }
         });
 
         document.querySelectorAll('.filter-btn').forEach(btn => {
             btn.addEventListener('click', () => {
-                const filter = btn.dataset.filter;
-                currentFilter = filter;
-                updateDashboard(filter);
+                currentFilter = btn.dataset.filter;
+                updateDashboard(currentFilter);
             });
         });
 
@@ -1852,17 +1937,16 @@
         // ═══════════════════════════════════════════════════════════════
 
         async function init() {
-            // Show loading
             const loadingEl = document.getElementById('loadingOverlay');
             loadingEl.classList.remove('hidden');
 
-            // Load initial data from Firebase
             await loadStatusesFromFirebase();
-
-            // Attach real-time listener
             attachFirebaseListener();
 
-            // Now render UI
+            if (messaging) {
+                await setupPushNotifications();
+            }
+
             const today = getTodayKey();
             currentDayKey = today;
             renderTabs();
@@ -1874,21 +1958,16 @@
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden) {
                     const todayNow = getTodayKey();
-                    if (currentDayKey === todayNow) {
-                        renderDay(currentDayKey);
-                    }
+                    if (currentDayKey === todayNow) renderDay(currentDayKey);
                     updateClock();
-                    if (overlay.classList.contains('open')) {
-                        updateDashboard(currentFilter);
-                    }
+                    if (overlay.classList.contains('open')) updateDashboard(currentFilter);
                 }
             });
 
-            // Hide loading
+            if (reminderEnabled) startReminderSystem();
+
             loadingEl.classList.add('hidden');
-            setTimeout(() => {
-                loadingEl.style.display = 'none';
-            }, 500);
+            setTimeout(() => { loadingEl.style.display = 'none'; }, 500);
         }
 
         init();
